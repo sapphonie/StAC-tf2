@@ -48,3 +48,15 @@ jobs:
         generate_release_notes: true
         # if: contains(github.ref, 'beta')
         # prerelease: true
+
+    - name: Commit smx to master
+      run: |
+        cp plugins/stac.smx "$RUNNER_TEMP/stac.smx"
+        git fetch --depth=1 origin master
+        git checkout -f -B master FETCH_HEAD
+        cp "$RUNNER_TEMP/stac.smx" plugins/stac.smx
+        git config user.name  "github-actions[bot]"
+        git config user.email "41898738+github-actions[bot]@users.noreply.github.com"
+        git add plugins/stac.smx
+        git diff --cached --quiet || git commit -m "bump smx (${GITHUB_REF_NAME}) [ci skip]"
+        git push origin master
