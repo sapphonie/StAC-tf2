@@ -4,12 +4,12 @@
     {
         "Version"
         {
-            "Latest"    "6.3.13"
+            "Latest"    "6.4.0"
         }
 
-        "Notes"     "Changes in 6.3.13"
-        "Notes"     "- https://github.com/sapphonie/StAC-tf2/releases/tag/v6.3.13"
-        "Notes"     "- Pull in json.inc fixes so that StacNotify no longer fails with heap errors"
+        "Notes"     "Changes in 6.4.0"
+        "Notes"     "- https://github.com/sapphonie/StAC-tf2/releases/tag/v6.4.0"
+        "Notes"     "- Version bump, crash fixes, extension updates, and other fixes. See the release tag for more info!"
         "Notes"     "===== StAC is always looking for feedback! Got an issue, request, or wanna discuss? Open a GitHub issue and join the Discord server linked in the README, on GitHub! ====="
         "Notes"     "===== Thank you for using StAC. -sappho ===== "
 
