@@ -2,10 +2,6 @@
 # computes its values from the TF2 server binaries, and rewrites them after a game update.
 #
 #   gamedata-check [--write] <server-dir> gamedata/stac.txt
-#
-# Not computed here: the Windows values of "Offset_IClient_HACK" are 0 because the Windows
-# functions "Offset_SignonState" is read from already take an IClient*; that is no number in
-# the code.
 
 # The signature of the entry's Linux symbol's counterpart.
 ["CNetChan::ProcessPacket"]
@@ -51,46 +47,29 @@ method    = "_ZNK11CBaseClient13GetPlayerSlotEv"
 windows   = {}
 windows64 = {}
 
-# m_nSignonState. On Linux it counts from the start of the CBaseClient, as the functions
-# themselves see it; on Windows from its IClient part, which is where the Windows functions
-# are entered (vtable of CBaseClient at +4 and +8), so nothing is added there.
+# m_nSignonState, counted from the IClient part of the CBaseClient. On Windows the functions
+# themselves are entered with an IClient* (vtable of CBaseClient at +4 and +8). On Linux they
+# take a CBaseClient*, and their non-virtual thunks (_ZThn4_, _ZThn8_) take the IClient*.
 
 [["Offset_SignonState"]]
 # IsConnected compares the signon state with SIGNONSTATE_CONNECTED and returns the result.
+# On Linux its thunk is read, which builds since 2024 compile as a copy of the function. The
+# tool pairs Windows functions with the Linux functions, not with their thunks.
 library   = "engine"
-function  = "_ZNK11CBaseClient11IsConnectedEv"
 pattern   = '^cmp dword ptr \[(?!ebp)\w+\+(0x[0-9a-f]+)\], 0x[0-9a-f]+\nset\w+ al\nret$'
-linux     = {}
-linux64   = {}
-windows   = {}
-windows64 = {}
+linux     = { function = "_ZThn4_NK11CBaseClient11IsConnectedEv" }
+linux64   = { function = "_ZThn8_NK11CBaseClient11IsConnectedEv" }
+windows   = { function = "_ZNK11CBaseClient11IsConnectedEv" }
+windows64 = { function = "_ZNK11CBaseClient11IsConnectedEv" }
 
 [["Offset_SignonState"]]
-# IsActive compares the signon state with SIGNONSTATE_FULL and returns the result.
+# IsActive compares the signon state with SIGNONSTATE_FULL and returns the result. On Linux
+# the function itself is read, and the distance of the IClient part its thunk names
+# (_ZThn4_NK11CBaseClient8IsActiveEv, _ZThn8_...) is subtracted.
 library   = "engine"
 function  = "_ZNK11CBaseClient8IsActiveEv"
 pattern   = '^cmp dword ptr \[(?!ebp)\w+\+(0x[0-9a-f]+)\], 0x[0-9a-f]+\nset\w+ al\nret$'
-linux     = {}
-linux64   = {}
+linux     = { add = -4 }
+linux64   = { add = -8 }
 windows   = {}
 windows64 = {}
-
-# Where the IClient part starts in a CBaseClient on Linux: the distance from the frame
-# "Offset_SignonState" is read in (the CBaseClient) to the IClient* the plugin has.
-
-[["Offset_IClient_HACK"]]
-# GetClient turns the CBaseClient* of m_Clients into an IClient*, unless it is null.
-library   = "engine"
-function  = "_ZN11CBaseServer9GetClientEi"
-pattern   = '^(?:lea \w+, \[\w+\+|add [er]ax, )(0x[0-9a-f]+)\]?\n(?:test \w+, \w+\ncmovnz [er]ax, \w+\n|pop ebp\n)ret$'
-linux     = {}
-linux64   = {}
-
-[["Offset_IClient_HACK"]]
-# CreateFakeClient hands the client's INetChannelHandler part, the base IClient starts
-# with, to NET_CreateNetChannel.
-library   = "engine"
-function  = "_ZN11CBaseServer16CreateFakeClientEPKc"
-pattern   = '^lea \w+, \[\w+\+(0x[0-9a-f]+)\]\n(?:.*\n){0,10}?call _Z20NET_CreateNetChanneliP8netadr_sPKcP18INetChannelHandlerbi$'
-linux     = {}
-linux64   = {}
