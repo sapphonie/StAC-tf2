@@ -1,0 +1,35 @@
+name: Gamedata
+
+on:
+  schedule:
+    - cron: "30 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  update:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # One update at a time: they all rewrite the same pull request branch.
+    concurrency:
+      group: gamedata-recipes-update
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: etf2l/mm-gamedata-recipes@33e57c186ac0c1984d0e25c04fe401089ef08c30 # v1.2.1
+
+  check:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: etf2l/mm-gamedata-recipes@33e57c186ac0c1984d0e25c04fe401089ef08c30 # v1.2.1
+        with:
+          mode: check
