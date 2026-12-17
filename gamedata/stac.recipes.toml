@@ -1,0 +1,96 @@
+# Recipes for stac.txt: how gamedata-check (https://github.com/etf2l/mm-gamedata-recipes)
+# computes its values from the TF2 server binaries, and rewrites them after a game update.
+#
+#   gamedata-check [--write] <server-dir> gamedata/stac.txt
+#
+# Not computed here: the Windows values of "Offset_IClient_HACK" are 0 because the Windows
+# functions "Offset_SignonState" is read from already take an IClient*; that is no number in
+# the code.
+
+# The signature of the entry's Linux symbol's counterpart.
+["CNetChan::ProcessPacket"]
+library   = "engine"
+windows   = {}
+windows64 = {}
+
+# The signature of the entry's Linux symbol's counterpart.
+["CBasePlayer::ProcessUsercmds"]
+library   = "server"
+windows   = {}
+windows64 = {}
+
+# The signature of the entry's Linux symbol's counterpart.
+["CVEngineServer::GetClientConVarValue"]
+library   = "engine"
+windows   = {}
+windows64 = {}
+
+# The index of CNetChan::GetTimeSinceLastReceived() const in the vtable of CNetChan.
+["CNetChan::GetTimeSinceLastReceived"]
+library   = "engine"
+vtable    = "CNetChan"
+method    = "_ZNK8CNetChan24GetTimeSinceLastReceivedEv"
+windows   = {}
+windows64 = {}
+
+# The index of CNetChan::GetMsgHandler() const in the vtable of CNetChan.
+["CNetChan::GetMsgHandler"]
+library   = "engine"
+vtable    = "CNetChan"
+method    = "_ZNK8CNetChan13GetMsgHandlerEv"
+windows   = {}
+windows64 = {}
+
+# The index of CBaseClient::GetPlayerSlot() const in the vtable of CBaseClient's IClient part:
+# the plugin calls it through the IClient* that CNetChan::GetMsgHandler returns.
+["CBaseClient::GetPlayerSlot"]
+library   = "engine"
+vtable    = "CBaseClient"
+part      = "IClient"
+method    = "_ZNK11CBaseClient13GetPlayerSlotEv"
+windows   = {}
+windows64 = {}
+
+# m_nSignonState. On Linux it counts from the start of the CBaseClient, as the functions
+# themselves see it; on Windows from its IClient part, which is where the Windows functions
+# are entered (vtable of CBaseClient at +4 and +8), so nothing is added there.
+
+[["Offset_SignonState"]]
+# IsConnected compares the signon state with SIGNONSTATE_CONNECTED and returns the result.
+library   = "engine"
+function  = "_ZNK11CBaseClient11IsConnectedEv"
+pattern   = '^cmp dword ptr \[(?!ebp)\w+\+(0x[0-9a-f]+)\], 0x[0-9a-f]+\nset\w+ al\nret$'
+linux     = {}
+linux64   = {}
+windows   = {}
+windows64 = {}
+
+[["Offset_SignonState"]]
+# IsActive compares the signon state with SIGNONSTATE_FULL and returns the result.
+library   = "engine"
+function  = "_ZNK11CBaseClient8IsActiveEv"
+pattern   = '^cmp dword ptr \[(?!ebp)\w+\+(0x[0-9a-f]+)\], 0x[0-9a-f]+\nset\w+ al\nret$'
+linux     = {}
+linux64   = {}
+windows   = {}
+windows64 = {}
+
+# Where the IClient part starts in a CBaseClient on Linux: the distance from the frame
+# "Offset_SignonState" is read in (the CBaseClient) to the IClient* the plugin has.
+
+[["Offset_IClient_HACK"]]
+# GetClient turns the CBaseClient* of m_Clients into an IClient*, unless it is null.
+library   = "engine"
+function  = "_ZN11CBaseServer9GetClientEi"
+pattern   = '^(?:lea \w+, \[\w+\+|add [er]ax, )(0x[0-9a-f]+)\]?\n(?:test \w+, \w+\ncmovnz [er]ax, \w+\n|pop ebp\n)ret$'
+linux     = {}
+linux64   = {}
+
+[["Offset_IClient_HACK"]]
+# CreateFakeClient hands the client's INetChannelHandler part, the base IClient starts
+# with, to NET_CreateNetChannel.
+library   = "engine"
+function  = "_ZN11CBaseServer16CreateFakeClientEPKc"
+pattern   = '^lea \w+, \[\w+\+(0x[0-9a-f]+)\]\n(?:.*\n){0,10}?call _Z20NET_CreateNetChanneliP8netadr_sPKcP18INetChannelHandlerbi$'
+linux     = {}
+linux64   = {}
