@@ -18,19 +18,13 @@ void DoStACGamedata()
         Memory offsets
     */
     {
-        // offset from client's signon state, offset from CBaseClient::this (?)
+        // where the client's signon state is, counted from its IClient part
         Offset_SignonState  = view_as<Address>( GameConfGetOffset(stac_gamedata, "Offset_SignonState") );
-        // Hack, see gamedata
-        Offset_IClient_HACK = view_as<Address>( GameConfGetOffset(stac_gamedata, "Offset_IClient_HACK") );
 
         // GameConfGetOffset gives -1 for a missing key. Do not read memory with a bad offset.
         if ( Offset_SignonState == view_as<Address>(-1) )
         {
             SetFailState( "Failed to get Offset_SignonState offset." );
-        }
-        if ( Offset_IClient_HACK == view_as<Address>(-1) )
-        {
-            SetFailState( "Failed to get Offset_IClient_HACK offset." );
         }
     }
 
@@ -241,7 +235,7 @@ int GetSignonState(Address IClient)
     }
 
     // m_nSignonState is a 4 byte int regardless of arch, its fine to use LoadFromAddress
-    int signonState = LoadFromAddress( (IClient - Offset_IClient_HACK) + Offset_SignonState, NumberType_Int32 )
+    int signonState = LoadFromAddress( IClient + Offset_SignonState, NumberType_Int32 )
     return signonState;
 }
 

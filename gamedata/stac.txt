@@ -117,84 +117,22 @@
         "Offsets"
         {
             /*
-                    ; Attributes: bp-based frame
+                m_nSignonState of the client, counted from the IClient part of the CBaseClient: the
+                plugin gets an IClient* from CNetChan::GetMsgHandler and reads IClient + this offset.
 
-                    ; bool __cdecl CBaseClient::IsConnected(CBaseClient *this)
-                    _ZNK11CBaseClient11IsConnectedEv proc near
-
-                    this= dword ptr  8
-
-                    000 push    ebp
-                    004 mov     ebp, esp
-                    004 mov     eax, [ebp+this]
-                    004 pop     ebp
-                    000 cmp     dword ptr [eax+0C8h], 1
-                    000 setnle  al  ;          ^^^^
-                    000 retn
-
-                    _ZNK11CBaseClient11IsConnectedEv endp
-
-
-                _ZN11CBaseClient13FireGameEventEP10IGameEvent has "FireGameEvent"
-                something something look thru the vtables
-
-                idk. find one of these. that's how i did it. they all compare against signonstate
-                CBaseClient::IsConnected()  const
-                CBaseClient::IsSpawned()    const
-                CBaseClient::IsActive()     const
-
-                ; bool __thiscall sub_1007F080(_DWORD *this)
-                sub_1007F080 proc near
-                    cmp     dword ptr [ecx+0C4h], 2
-                    setnl   al
-                    retn
-                sub_1007F080 endp
-
-                bool __thiscall sub_1007F080(_DWORD *this)
-                {
-                    ;           vvvv * 4 = 0xC4
-                    return this[0x31] >= 2;
-                }
-
-            win x64: IClient sub-vtable slot 33 (called from SV_BroadcastVoiceData [rax+0x108])
-
-            sub_180063940:
-                cmp     dword ptr [rcx+0E0h], 6     ; rcx = IClient*, 6 = SIGNONSTATE_FULL
-                setz    al
-                retn
-
-            MSVC compiled this body IClient*-direct (no internal thunk), so 0xE0 is
-            already what we want when subtracting 0 from IClient*.
+                CBaseClient derives from IGameEventListener2 first and IClient second, so its IClient
+                part starts 4 bytes (8 on 64-bit) into the object on both systems. The offset is read
+                in the functions that are entered with an IClient*: on Linux the non-virtual thunks of
+                CBaseClient::IsConnected and IsActive (_ZThn4_... and _ZThn8_...; the functions
+                themselves take a CBaseClient* and show it 4 or 8 bytes further), on Windows the
+                functions themselves. gamedata/stac.recipes.toml computes it from them.
             */
-
-
-            // raw m_nSignonState offset exactly as it appears in the cmp of the
-            // CBaseClient::IsConnected/IsActive disassembly. The "this" frame depends on
-            // which variant of the function the binary exposed — see Offset_IClient_HACK
-            // for the math that converts our IClient* to that frame.
             "Offset_SignonState"
             {
-                "linux"     "0xC8"   // _ZNK11CBaseClient11IsConnectedEv : cmp [eax+0xC8]  (eax=CBaseClient*)
-                "windows"   "0xC4"   // sub_1007F080                     : cmp [ecx+0xC4]  (ecx=IClient*=CBaseClient*)
-                "linux64"   "0xE8"   // _ZNK11CBaseClient8IsActiveEv     : cmp [rdi+0xE8]  (rdi=CBaseClient*)
-                "windows64" "0xE0"   // sub_180063940                    : cmp [rcx+0xE0]  (rcx=IClient*)
-            }
-            // Bytes to subtract from IClient* so that (IClient - HACK) + Offset_SignonState
-            // lands on m_nSignonState.
-            //
-            // CBaseClient inherits from multiple base classes; IClient is sometimes a secondary base
-            // so IClient* doesn't always == CBaseClient*.
-            //
-            // HACK = whatever pointer adjustment the disassembled function body did NOT do
-            // internally for us: 
-            //   - body takes CBaseClient*  -> HACK = thunk size (the body assumed it was applied already; we have to do it)
-            //   - body takes IClient*      -> HACK = 0          (already in the right frame)
-            "Offset_IClient_HACK"
-            {
-                "linux"     "4"   // canonical _ZNK..IsConnected takes CBaseClient*; thunk is _ZThn4_… (sub eax,4)
-                "linux64"   "8"   // canonical _ZNK..IsActive    takes CBaseClient*; thunk is _ZThn8_… (sub rdi,8)
-                "windows"   "0"   // MSVC32 chose IClient as the primary base; IClient*==CBaseClient*, no thunk
-                "windows64" "0"   // sub_180063940 takes IClient* directly; cmp offset is already IClient-relative
+                "linux"     "0xC4"
+                "windows"   "0xC4"
+                "linux64"   "0xE0"
+                "windows64" "0xE0"
             }
             "CBaseClient::GetPlayerSlot"
             {

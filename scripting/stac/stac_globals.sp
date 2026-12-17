@@ -194,7 +194,6 @@ int signonStateFor[TFMAXPLAYERS+1] = {-1, ...};
 
 // Address Offset_PacketSize;
 Address Offset_SignonState;
-Address Offset_IClient_HACK;
 
 GameData stac_gamedata;
 
