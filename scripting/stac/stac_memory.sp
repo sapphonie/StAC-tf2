@@ -22,6 +22,16 @@ void DoStACGamedata()
         Offset_SignonState  = view_as<Address>( GameConfGetOffset(stac_gamedata, "Offset_SignonState") );
         // Hack, see gamedata
         Offset_IClient_HACK = view_as<Address>( GameConfGetOffset(stac_gamedata, "Offset_IClient_HACK") );
+
+        // GameConfGetOffset gives -1 for a missing key. Do not read memory with a bad offset.
+        if ( Offset_SignonState == view_as<Address>(-1) )
+        {
+            SetFailState( "Failed to get Offset_SignonState offset." );
+        }
+        if ( Offset_IClient_HACK == view_as<Address>(-1) )
+        {
+            SetFailState( "Failed to get Offset_IClient_HACK offset." );
+        }
     }
 
     // SIGNATURES
