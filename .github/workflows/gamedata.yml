@@ -2,7 +2,7 @@ name: Gamedata
 
 on:
   schedule:
-    - cron: "30 */6 * * *"
+    - cron: "0 14 * * 3" # wednesdays 14:00 UTC
   workflow_dispatch:
   push:
     branches: [master]
